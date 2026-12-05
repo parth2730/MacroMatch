@@ -3,6 +3,7 @@ import PublicLayout from "./components/PublicLayout";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
+import Calculator from "./pages/Calculator";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Foods from "./pages/Foods";
@@ -29,7 +30,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/foods" element={<Foods />} />
-          <Route path="/calculator" element={<ComingSoon name="Meal Calculator" />} />
+          <Route path="/calculator" element={<Calculator />} />
           <Route path="/progress" element={<ComingSoon name="Progress" />} />
         </Route>
       </Route>

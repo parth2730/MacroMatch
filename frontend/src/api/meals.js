@@ -29,3 +29,15 @@ export async function getTodayTotals() {
   const data = await api.get("/meals/log/totals");
   return data?.totals || { calories: 0, protein: 0, carbs: 0, fat: 0 };
 }
+
+export async function saveMeal(meal) {
+  const data = await api.post("/meals/saved", meal);
+  return {
+    added: !!data?.added,
+    meals: Array.isArray(data?.meals) ? data.meals : [],
+  };
+}
+
+export async function addToTodayLog(meal) {
+  await api.post("/meals/log", meal);
+}
