@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import PublicLayout from "./components/PublicLayout";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -9,16 +10,11 @@ import Foods from "./pages/Foods";
 import Calculator from "./pages/Calculator";
 import Progress from "./pages/Progress";
 
-// TEMPORARY: replace with the real page later
-function HomePlaceholder() {
-  return <p style={{ padding: 40 }}>Home page coming soon.</p>;
-}
-
 export default function App() {
   return (
     <Routes>
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<HomePlaceholder />} />
+        <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
       </Route>
