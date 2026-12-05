@@ -3,18 +3,15 @@ import PublicLayout from "./components/PublicLayout";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
-import Calculator from "./pages/Calculator";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Foods from "./pages/Foods";
+import Calculator from "./pages/Calculator";
+import Progress from "./pages/Progress";
 
-// TEMPORARY: replace with real pages later
+// TEMPORARY: replace with the real page later
 function HomePlaceholder() {
   return <p style={{ padding: 40 }}>Home page coming soon.</p>;
-}
-
-function ComingSoon({ name }) {
-  return <p style={{ padding: 40 }}>{name} coming soon.</p>;
 }
 
 export default function App() {
@@ -31,7 +28,7 @@ export default function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/foods" element={<Foods />} />
           <Route path="/calculator" element={<Calculator />} />
-          <Route path="/progress" element={<ComingSoon name="Progress" />} />
+          <Route path="/progress" element={<Progress />} />
         </Route>
       </Route>
 

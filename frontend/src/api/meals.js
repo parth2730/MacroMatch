@@ -41,3 +41,8 @@ export async function saveMeal(meal) {
 export async function addToTodayLog(meal) {
   await api.post("/meals/log", meal);
 }
+
+export async function getFullLog() {
+  const data = await api.get("/meals/log");
+  return Array.isArray(data?.log) ? data.log : [];
+}
