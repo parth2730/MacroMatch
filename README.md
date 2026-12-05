@@ -4,7 +4,7 @@
 
 **MacroMatch** is a full-stack meal-planning web application that works backwards from a user's nutrition goals. Instead of choosing a food first and then checking its nutritional values, users enter the **calories, protein, carbohydrates, and fat** they want to target. MacroMatch searches its food database and recommends combinations of foods and portion sizes that come closest to those targets.
 
-The application includes account authentication, a nutrition dashboard, food browsing, a meal recommendation calculator, saved meals, a personal pantry, daily meal logging, and progress tracking. User-specific information is stored in MongoDB and accessed through an Express API.
+The application includes account authentication, a nutrition dashboard, food browsing, a meal recommendation calculator, saved meals, a personal pantry, daily meal logging, and progress tracking. User-specific information is stored in MongoDB and accessed through an Express API. The frontend is a **React** single-page application built with Vite.
 
 > **Live project:** [Open MacroMatch](https://macromatch-planner.netlify.app/)  
 > **Backend service:** [macromatch-1.onrender.com](https://macromatch-1.onrender.com/)  
@@ -42,7 +42,7 @@ Many nutrition apps start with a food and tell users what nutrients it contains.
 4. Candidates are scored against the requested macro target.
 5. The app returns ranked meal suggestions so the user can choose one to save or log.
 
-The frontend is built with standard **HTML, CSS, and JavaScript**. The backend uses **Node.js, Express, and Mongoose**, while **MongoDB Atlas** stores application data.
+The frontend is a **React** app (Vite + React Router). The backend uses **Node.js, Express, and Mongoose**, while **MongoDB Atlas** stores application data.
 
 ## ✨ Features
 
@@ -51,35 +51,39 @@ The frontend is built with standard **HTML, CSS, and JavaScript**. The backend u
 - Sign up and log in with server-side validation.
 - Passwords are hashed with `bcryptjs` rather than stored as plain text.
 - Server-side sessions are stored in MongoDB using `express-session` and `connect-mongo`.
-- A protected current-user endpoint supports authentication-aware pages.
+- Protected pages redirect to the login page when there is no active session.
+- A protected current-user endpoint restores the session when the page is refreshed.
 - Logout destroys the current session.
 
 ### Macro-based meal recommendations
 
 - Enter target calories, protein, carbohydrates, and fat.
+- Target fields are pre-filled from the user's remaining daily goal.
 - Generate ranked combinations of foods with portion sizes.
 - Filter recommendations by meal type and diet preference.
 - Optionally limit recommendations to foods in the user's pantry.
-- Review the returned candidate scores and macro match information.
+- Review the returned match scores and whether each meal is within tolerance.
 
 ### Food explorer
 
-- Browse the food database.
+- Browse the food database as cards.
 - Search foods by name.
-- Filter by category, diet, or meal type.
-- Open an individual food record by its ID.
+- Filter by category, diet, high protein, or low calorie.
+- View a details panel for each food.
+- Add foods to the pantry directly from the card.
 
 ### Dashboard and progress
 
-- Review daily macro goals and meal totals.
-- See logged meals and saved meals.
-- Track progress against daily targets.
-- View daily and weekly progress information.
+- Review today's calories and macros against the daily goal.
+- See logged meals and saved meals, and remove them.
+- Browse the full food database in a modal.
+- Track weekly calories and protein with charts, average intake, goal completion, and the best day of the week.
+- See how today's calories split across protein, carbs, and fat.
 
 ### Personal pantry
 
 - Mark foods the user already has available.
-- Add or remove a food from the pantry.
+- Add or remove a food from the pantry on the Foods page or in the Calculator.
 - Persist pantry selections per user.
 - Use pantry contents to constrain recommendations.
 
@@ -109,7 +113,10 @@ A typical user flow looks like this:
 
 | Layer | Technology | Role |
 |---|---|---|
-| Frontend | HTML5, CSS3, vanilla JavaScript | Pages, forms, client-side interactions |
+| Frontend | React, Vite | Single-page application, build tooling |
+| Routing | React Router | Client-side routing and protected routes |
+| State | React Context (`AuthContext`, `PantryContext`) | Shared session and pantry state |
+| Styling | CSS | Shared and per-page stylesheets |
 | API server | Node.js, Express | HTTP server and API routes |
 | Architecture | MVC-style separation | Routes, controllers, and data models have separate responsibilities |
 | Database access | Mongoose | MongoDB schemas and database queries |
@@ -124,11 +131,11 @@ A typical user flow looks like this:
 
 ## 🏗️ Architecture
 
-In production, the frontend and backend are deployed separately. The frontend sends requests to `/api/...`; Netlify's rewrite forwards those API requests to the Render service. This keeps the browser-facing API path on the frontend's origin, which is useful for session-cookie behaviour.
+In production, the frontend and backend are deployed separately. The React app sends requests to `/api/...`; Netlify's rewrite forwards those API requests to the Render service. This keeps the browser-facing API path on the frontend's origin, which is useful for session-cookie behaviour.
 
 ```mermaid
 flowchart TD
-    U[User / Browser] --> N[Netlify: HTML, CSS, JavaScript]
+    U[User / Browser] --> N[Netlify: React build]
     N -->|/api/* rewrite| R[Render: Express API]
     R --> MW[Authentication middleware]
     MW --> C[Controllers]
@@ -138,10 +145,12 @@ flowchart TD
     RE --> M
 ```
 
+The Express server can also serve the built React app itself. After `npm run build`, it serves `frontend/dist` and returns `index.html` for any non-API `GET` request, so refreshing on a client-side route such as `/dashboard` works. This is how you run the whole app from a single port locally (`http://localhost:5055`).
+
 ### MVC responsibilities
 
 - **Model:** Defines the data structures and database operations, such as `User`, `Food`, `Goal`, `PantryItem`, `MealLog`, and `SavedMeal`.
-- **View:** The frontend pages and client-side JavaScript present information and collect user input.
+- **View:** The React pages and components present information and collect user input.
 - **Controller:** Handles request logic, validation, and coordination with models.
 - **Route:** Maps an HTTP method and URL to the appropriate controller function.
 - **Middleware:** Performs cross-cutting tasks such as checking whether a request has an authenticated session.
@@ -189,25 +198,46 @@ MacroMatch/
 │       ├── meals.js
 │       └── recommendations.js
 ├── frontend/
-│   ├── _redirects
 │   ├── index.html
-│   ├── signup.html
-│   ├── login.html
-│   ├── dashboard.html
-│   ├── calculator.html
-│   ├── foods.html
-│   ├── progress.html
-│   ├── css/
-│   └── js/
-│       ├── api.js
-│       ├── auth.js
-│       ├── foodDatabase.js
-│       ├── pantryStorage.js
-│       ├── mealStorage.js
-│       ├── calculator.js
-│       ├── dashboard.js
-│       ├── foods.js
-│       └── progress.js
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── public/
+│   │   └── _redirects
+│   └── src/
+│       ├── main.jsx
+│       ├── App.jsx
+│       ├── api/
+│       │   ├── api.js
+│       │   ├── calculator.js
+│       │   ├── foods.js
+│       │   ├── meals.js
+│       │   └── pantry.js
+│       ├── components/
+│       │   ├── AppLayout.jsx
+│       │   ├── FoodDetailModal.jsx
+│       │   ├── Footer.jsx
+│       │   ├── ProtectedRoute.jsx
+│       │   ├── PublicLayout.jsx
+│       │   └── PublicNavbar.jsx
+│       ├── context/
+│       │   ├── AuthContext.jsx
+│       │   └── PantryContext.jsx
+│       ├── pages/
+│       │   ├── Home.jsx
+│       │   ├── Login.jsx
+│       │   ├── Signup.jsx
+│       │   ├── Dashboard.jsx
+│       │   ├── Foods.jsx
+│       │   ├── Calculator.jsx
+│       │   └── Progress.jsx
+│       └── styles/
+│           ├── shared.css
+│           ├── auth.css
+│           ├── home.css
+│           ├── dashboard.css
+│           ├── foods.css
+│           ├── calculator.css
+│           └── progress.css
 └── README.md
 ```
 
@@ -230,16 +260,19 @@ git clone https://github.com/parth2730/MacroMatch.git
 cd MacroMatch
 ```
 
-### 2. Install backend dependencies
+### 2. Install dependencies
 
 ```bash
 cd backend
 npm install
+cd ../frontend
+npm install
+cd ..
 ```
 
-### 3. Create the environment file
+### 3. Create the environment files
 
-Create a file named `.env` inside the `backend/` directory:
+Create `backend/.env`:
 
 ```env
 MONGO_URI=mongodb+srv://<username>:<password>@<cluster>/<database>
@@ -247,48 +280,72 @@ SESSION_SECRET=replace-with-a-long-random-secret
 PORT=5055
 ```
 
-Replace the placeholders with your own MongoDB connection string and a strong random session secret. Do not commit `.env` to GitHub.
+Create `frontend/.env`:
 
-### 4. Start the backend
-
-For development with automatic restarts:
-
-```bash
-npm run dev
+```env
+VITE_API_URL=http://localhost:5055/api
 ```
 
-Or run the production start script:
+Replace the placeholders with your own MongoDB connection string and a strong random session secret. Do not commit `.env` files to GitHub.
+
+### 4. Option A: development mode (two terminals)
+
+Terminal 1, backend:
 
 ```bash
+cd backend
 npm start
 ```
 
-The local server is configured to use port `5055` by default. When startup succeeds, open:
+Terminal 2, frontend:
 
-- Local app (when served by Express): `http://localhost:5055`
-- Local API base: `http://localhost:5055/api`
+```bash
+cd frontend
+npm run dev
+```
+
+Open **http://localhost:5173**. Vite reloads the page when you save a file. Always use port 5173 in development; port 5055 only serves the API (and the production build, if one exists).
+
+### 4. Option B: production build on a single port
+
+```bash
+cd frontend
+npm run build
+cd ../backend
+npm start
+```
+
+Open **http://localhost:5055**. Express serves the built app from `frontend/dist` and the API from `/api`. The production build reads `frontend/.env.production`, which should contain:
+
+```env
+VITE_API_URL=/api
+```
 
 The food seed data is loaded by the backend startup process, so a manual seed command is not normally required.
 
 ### 5. Confirm local connectivity
 
-A quick check is to send a `GET` request to:
+A quick check is to open:
 
 ```text
-http://localhost:5055/api/foods
+http://localhost:5055/api/health
 ```
 
-For protected endpoints, log in first using Postman or the frontend so the session cookie is established.
+It should return JSON with `"status": "ok"` and `"database": "connected"`. Protected endpoints require you to log in first so the session cookie is established.
 
 ---
 
 ## 🔐 Environment variables
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `MONGO_URI` | Yes | MongoDB connection string |
-| `SESSION_SECRET` | Yes | Secret used to sign session IDs |
-| `PORT` | Local default | Local server port; defaults to `5055` when not provided |
+| File | Variable | Required | Purpose |
+|---|---|---|---|
+| `backend/.env` | `MONGO_URI` | Yes | MongoDB connection string |
+| `backend/.env` | `SESSION_SECRET` | Yes | Secret used to sign session IDs |
+| `backend/.env` | `PORT` | Local default | Local server port; defaults to `5055` when not provided |
+| `frontend/.env` | `VITE_API_URL` | Development | API base URL for `npm run dev` (`http://localhost:5055/api`) |
+| `frontend/.env.production` | `VITE_API_URL` | Production build | API base URL baked into the build (`/api`) |
+
+Vite embeds `VITE_` variables into the built files at build time, so never put secrets in them.
 
 ### Production environment
 
@@ -534,27 +591,43 @@ A convenient manual test sequence is:
 | Backend API | Render | [macromatch-1.onrender.com](https://macromatch-1.onrender.com/) |
 | Database | MongoDB Atlas | Managed database; connection string is private |
 
-### Frontend API rewrite
+### Frontend API rewrite and SPA fallback
 
-The file `frontend/_redirects` should be deployed alongside `index.html` and should contain the following rewrite:
+The file `frontend/public/_redirects` must contain both rules, in this order:
 
 ```text
 /api/* https://macromatch-1.onrender.com/api/:splat 200
+/* /index.html 200
 ```
 
-The frontend's API client should use the relative API base `/api` so requests are handled by the Netlify rewrite. If the API URL or hosting domain changes, update the configuration and test login/session behaviour after deployment.
+- The first rule forwards API requests to the Render service.
+- The second rule makes client-side routes such as `/dashboard` work after a refresh.
+
+Vite copies everything in `frontend/public/` into `frontend/dist/` during the build, so `_redirects` ends up beside `index.html` automatically. The API client should use the relative base `/api` (set by `frontend/.env.production`) so requests go through the Netlify rewrite. If the API URL or hosting domain changes, update the configuration and test login/session behaviour after deployment.
 
 ### Deploying frontend changes
 
-The current frontend workflow has used Netlify's manual deploy/drop flow. If the site is still configured that way:
+Build the React app first. Do not upload the source folder.
 
-1. Save the frontend files locally.
-2. Ensure `frontend/_redirects` is present beside `index.html`.
-3. Upload **only the `frontend/` folder**, not the repository's parent folder or backend folder.
-4. Wait for the Netlify deploy status to show `Published`.
-5. Open the live site, hard-refresh, and test login, food browsing, and meal persistence.
+```bash
+cd frontend
+npm run build
+```
 
-If the Netlify site is later connected directly to GitHub, configure its publish directory and build settings to match the project and use the Git-connected deployment workflow instead.
+Then, if the site is still deployed manually:
+
+1. Confirm `frontend/dist/` contains `index.html` and `_redirects`.
+2. Upload **only the `frontend/dist/` folder** to Netlify's manual deploy.
+3. Wait for the Netlify deploy status to show `Published`.
+4. Open the live site, hard-refresh, and test login, food browsing, and meal persistence.
+
+If the Netlify site is connected to GitHub instead, use these build settings:
+
+| Setting | Value |
+|---|---|
+| Base directory | `frontend` |
+| Build command | `npm run build` |
+| Publish directory | `frontend/dist` |
 
 ### Deploying backend changes
 
@@ -572,19 +645,23 @@ Set production secrets in Render's environment settings. Do not store production
 
 | Symptom | Things to check |
 |---|---|
-| `401 Unauthorized` | Log in first; confirm Postman retained the session cookie; make sure the request uses the same host as the login request. |
-| Browser request shows a CORS or network error | Confirm `frontend/_redirects` is deployed at the frontend root and that the frontend is calling `/api/...`. |
+| White screen at `localhost:5055` in development | In development, open `http://localhost:5173`. Port 5055 only serves the built app after `npm run build`. |
+| `401 Unauthorized` | Log in first; confirm Postman retained the session cookie; make sure the request uses the same host as the login request. (A `401` on `/auth/me` when logged out is normal.) |
+| Requests go to the wrong URL or return 404 | Check `VITE_API_URL` in `frontend/.env` (it must end in `/api`). Restart `npm run dev` after changing a `.env` file. |
+| Browser request shows a CORS or network error | Confirm `frontend/public/_redirects` is deployed and the frontend is calling `/api/...`. |
+| Refreshing a page such as `/dashboard` gives a 404 on Netlify | Make sure `_redirects` contains the `/* /index.html 200` line. |
 | `404 Not Found` | Check spelling, HTTP method, and endpoint path. Compare the URL with the API reference above. |
 | `500 Internal Server Error` | Review the local terminal or Render logs; check environment variables, model names, and database connectivity. |
 | MongoDB connection fails | Verify `MONGO_URI`, the database user/password, and the Atlas network-access configuration. Never expose the connection string in public logs or screenshots. |
-| Frontend still shows an older version | Check the latest Netlify deploy status, re-upload the correct `frontend/` folder if using manual deploys, and hard-refresh the browser. |
+| Frontend still shows an older version | Check the latest Netlify deploy status, rebuild and re-upload `frontend/dist` if using manual deploys, and hard-refresh the browser. |
 | Local port is already in use | Change the local `PORT` value or stop the process occupying the port. The project defaults to `5055` to avoid common macOS port conflicts. |
 
 ---
 
 ## 🔒 Security and data notes
 
-- Keep `backend/.env` out of Git. Use environment settings on the hosting provider for production secrets.
+- Keep `backend/.env` and `frontend/.env` out of Git. Use environment settings on the hosting provider for production secrets.
+- Never put secrets in `VITE_` variables; Vite embeds them in the public build.
 - Never store plain-text passwords; use the existing password-hashing flow.
 - Do not share passwords, session cookies, `SESSION_SECRET`, or `MONGO_URI` in screenshots, public issues, or README content.
 - Protected routes should use the authentication middleware before returning or changing user-specific records.
@@ -595,7 +672,7 @@ Set production secrets in Render's environment settings. Do not store production
 
 ## 📌 Project summary
 
-MacroMatch brings meal recommendation, food discovery, pantry management, saved meals, nutrition targets, and meal tracking into one full-stack web application. Its API-driven design separates the frontend from the backend, while the MVC-style organization makes route handling, business logic, and data access easier to understand and maintain.
+MacroMatch brings meal recommendation, food discovery, pantry management, saved meals, nutrition targets, and meal tracking into one full-stack web application. Its React frontend and API-driven backend are separate, while the MVC-style organization makes route handling, business logic, and data access easier to understand and maintain.
 
 **Live app:** [macromatch-planner.netlify.app](https://macromatch-planner.netlify.app/)  
 **Source code:** [github.com/parth2730/MacroMatch](https://github.com/parth2730/MacroMatch)
