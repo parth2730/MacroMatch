@@ -72,8 +72,16 @@ async function start() {
         res.status(404).json({ message: "API endpoint not found." });
     });
 
-    const frontendDir = path.join(__dirname, "..", "frontend");
-    app.use(express.static(frontendDir));
+    // Serve the built React app (frontend/dist) in production
+    const distDir = path.join(__dirname, "..", "frontend", "dist");
+    app.use(express.static(distDir));
+
+    // Fallback: any non-API GET request returns index.html,
+    // so refreshing on /dashboard or /foods lets React Router handle it
+    app.use((req, res, next) => {
+        if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+        res.sendFile(path.join(distDir, "index.html"));
+    });
 
     app.use((err, req, res, next) => {
         console.error(err);
