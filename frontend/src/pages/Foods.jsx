@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchFoods } from "../api/foods";
+import { usePantry } from "../context/PantryContext";
 import FoodDetailModal from "../components/FoodDetailModal";
 import "../styles/foods.css";
 
@@ -24,6 +25,29 @@ export default function Foods() {
   const [highProtein, setHighProtein] = useState(false);
   const [lowCalorie, setLowCalorie] = useState(false);
   const [selected, setSelected] = useState(null);
+
+  const { has, toggle } = usePantry();
+  const [busyId, setBusyId] = useState(null);
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef(null);
+
+  function showToast(message) {
+    setToast(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 2200);
+  }
+
+  async function handlePantry(food) {
+    setBusyId(food.id);
+    try {
+      const nowIn = await toggle(food.id);
+      showToast(nowIn ? `${food.name} added to pantry.` : `${food.name} removed from pantry.`);
+    } catch (err) {
+      showToast(err.message || "Could not update your pantry.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   useEffect(() => {
     fetchFoods()
@@ -164,7 +188,15 @@ export default function Foods() {
                 <div className="food-macro-cell fat"><strong>{round1(food.fat)}g</strong><span>FAT</span></div>
               </div>
               <div className="food-card-actions">
-                {/* Pantry button goes here in Step 2 */}
+                <button
+                  type="button"
+                  className={`btn btn-secondary pantry-add-btn${has(food.id) ? " in-pantry" : ""}`}
+                  disabled={busyId === food.id}
+                  aria-pressed={has(food.id)}
+                  onClick={() => handlePantry(food)}
+                >
+                  {has(food.id) ? "✓ In pantry" : "Add to Available"}
+                </button>
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -179,6 +211,8 @@ export default function Foods() {
       </div>
 
       <FoodDetailModal food={selected} onClose={() => setSelected(null)} />
+
+      <div className={`mm-toast${toast ? " visible" : ""}`}>{toast}</div>
     </main>
   );
 }
