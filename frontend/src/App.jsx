@@ -1,9 +1,11 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import { useAuth, displayName } from "./context/AuthContext";
+import { displayName, useAuth } from "./context/AuthContext";
 import PublicLayout from "./components/PublicLayout";
+import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import Foods from "./pages/Foods";
 
 // TEMPORARY: replace with real pages later
 function HomePlaceholder() {
@@ -11,15 +13,16 @@ function HomePlaceholder() {
 }
 
 function DashboardPlaceholder() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   return (
-    <div style={{ padding: 40 }}>
-      <p>Hi, <strong>{displayName(user)}</strong>. Dashboard coming soon.</p>
-      <button className="btn btn-primary" onClick={logout} style={{ marginTop: 16 }}>
-        Logout
-      </button>
-    </div>
+    <p style={{ padding: 40 }}>
+      Hi, <strong>{displayName(user)}</strong>. Dashboard coming soon.
+    </p>
   );
+}
+
+function ComingSoon({ name }) {
+  return <p style={{ padding: 40 }}>{name} coming soon.</p>;
 }
 
 export default function App() {
@@ -32,7 +35,12 @@ export default function App() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardPlaceholder />} />
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPlaceholder />} />
+          <Route path="/foods" element={<Foods />} />
+          <Route path="/calculator" element={<ComingSoon name="Meal Calculator" />} />
+          <Route path="/progress" element={<ComingSoon name="Progress" />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
