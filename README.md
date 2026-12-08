@@ -145,7 +145,7 @@ flowchart TD
     RE --> M
 ```
 
-The Express server can also serve the built React app itself. After `npm run build`, it serves `frontend/dist` and returns `index.html` for any non-API `GET` request, so refreshing on a client-side route such as `/dashboard` works. This is how you run the whole app from a single port locally (`http://localhost:5055`).
+The Express server can also serve the built React app itself. After `npm run build`, it serves `Final-Evaluation/dist` and returns `index.html` for any non-API `GET` request, so refreshing on a client-side route such as `/dashboard` works. This is how you run the whole app from a single port locally (`http://localhost:5055`).
 
 ### MVC responsibilities
 
@@ -155,7 +155,7 @@ The Express server can also serve the built React app itself. After `npm run bui
 - **Route:** Maps an HTTP method and URL to the appropriate controller function.
 - **Middleware:** Performs cross-cutting tasks such as checking whether a request has an authenticated session.
 
-The recommendation engine and helper utilities live under `backend/lib/` because they provide reusable application logic rather than defining HTTP routes.
+The recommendation engine and helper utilities live under `CE-2/lib/` because they provide reusable application logic rather than defining HTTP routes.
 
 ---
 
@@ -163,7 +163,7 @@ The recommendation engine and helper utilities live under `backend/lib/` because
 
 ```text
 MacroMatch/
-├── backend/
+├── CE-2/
 │   ├── server.js
 │   ├── package.json
 │   ├── config/
@@ -197,7 +197,7 @@ MacroMatch/
 │       ├── pantry.js
 │       ├── meals.js
 │       └── recommendations.js
-├── frontend/
+├── Final-Evaluation/
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js
@@ -263,16 +263,16 @@ cd MacroMatch
 ### 2. Install dependencies
 
 ```bash
-cd backend
+cd CE-2
 npm install
-cd ../frontend
+cd ../Final-Evaluation
 npm install
 cd ..
 ```
 
 ### 3. Create the environment files
 
-Create `backend/.env`:
+Create `CE-2/.env`:
 
 ```env
 MONGO_URI=mongodb+srv://<username>:<password>@<cluster>/<database>
@@ -280,7 +280,7 @@ SESSION_SECRET=replace-with-a-long-random-secret
 PORT=5055
 ```
 
-Create `frontend/.env`:
+Create `Final-Evaluation/.env`:
 
 ```env
 VITE_API_URL=http://localhost:5055/api
@@ -293,14 +293,14 @@ Replace the placeholders with your own MongoDB connection string and a strong ra
 Terminal 1, backend:
 
 ```bash
-cd backend
+cd CE-2
 npm start
 ```
 
 Terminal 2, frontend:
 
 ```bash
-cd frontend
+cd Final-Evaluation
 npm run dev
 ```
 
@@ -309,13 +309,13 @@ Open **http://localhost:5173**. Vite reloads the page when you save a file. Alwa
 ### 4. Option B: production build on a single port
 
 ```bash
-cd frontend
+cd Final-Evaluation
 npm run build
-cd ../backend
+cd ../CE-2
 npm start
 ```
 
-Open **http://localhost:5055**. Express serves the built app from `frontend/dist` and the API from `/api`. The production build reads `frontend/.env.production`, which should contain:
+Open **http://localhost:5055**. Express serves the built app from `Final-Evaluation/dist` and the API from `/api`. The production build reads `Final-Evaluation/.env.production`, which should contain:
 
 ```env
 VITE_API_URL=/api
@@ -339,11 +339,11 @@ It should return JSON with `"status": "ok"` and `"database": "connected"`. Prote
 
 | File | Variable | Required | Purpose |
 |---|---|---|---|
-| `backend/.env` | `MONGO_URI` | Yes | MongoDB connection string |
-| `backend/.env` | `SESSION_SECRET` | Yes | Secret used to sign session IDs |
-| `backend/.env` | `PORT` | Local default | Local server port; defaults to `5055` when not provided |
-| `frontend/.env` | `VITE_API_URL` | Development | API base URL for `npm run dev` (`http://localhost:5055/api`) |
-| `frontend/.env.production` | `VITE_API_URL` | Production build | API base URL baked into the build (`/api`) |
+| `CE-2/.env` | `MONGO_URI` | Yes | MongoDB connection string |
+| `CE-2/.env` | `SESSION_SECRET` | Yes | Secret used to sign session IDs |
+| `CE-2/.env` | `PORT` | Local default | Local server port; defaults to `5055` when not provided |
+| `Final-Evaluation/.env` | `VITE_API_URL` | Development | API base URL for `npm run dev` (`http://localhost:5055/api`) |
+| `Final-Evaluation/.env.production` | `VITE_API_URL` | Production build | API base URL baked into the build (`/api`) |
 
 Vite embeds `VITE_` variables into the built files at build time, so never put secrets in them.
 
@@ -522,7 +522,7 @@ Example request body:
 
 ## 🧠 Recommendation engine
 
-The recommendation engine runs on the backend in `backend/lib/recommendationEngine.js`. Its high-level process is:
+The recommendation engine runs on the backend in `CE-2/lib/recommendationEngine.js`. Its high-level process is:
 
 1. Filter foods using diet, meal-type, and pantry selections when applicable.
 2. Build a candidate pool, initially sorted using protein per calorie.
@@ -593,7 +593,7 @@ A convenient manual test sequence is:
 
 ### Frontend API rewrite and SPA fallback
 
-The file `frontend/public/_redirects` must contain both rules, in this order:
+The file `Final-Evaluation/public/_redirects` must contain both rules, in this order:
 
 ```text
 /api/* https://macromatch-1.onrender.com/api/:splat 200
@@ -603,21 +603,21 @@ The file `frontend/public/_redirects` must contain both rules, in this order:
 - The first rule forwards API requests to the Render service.
 - The second rule makes client-side routes such as `/dashboard` work after a refresh.
 
-Vite copies everything in `frontend/public/` into `frontend/dist/` during the build, so `_redirects` ends up beside `index.html` automatically. The API client should use the relative base `/api` (set by `frontend/.env.production`) so requests go through the Netlify rewrite. If the API URL or hosting domain changes, update the configuration and test login/session behaviour after deployment.
+Vite copies everything in `Final-Evaluation/public/` into `Final-Evaluation/dist/` during the build, so `_redirects` ends up beside `index.html` automatically. The API client should use the relative base `/api` (set by `Final-Evaluation/.env.production`) so requests go through the Netlify rewrite. If the API URL or hosting domain changes, update the configuration and test login/session behaviour after deployment.
 
 ### Deploying frontend changes
 
 Build the React app first. Do not upload the source folder.
 
 ```bash
-cd frontend
+cd Final-Evaluation
 npm run build
 ```
 
 Then, if the site is still deployed manually:
 
-1. Confirm `frontend/dist/` contains `index.html` and `_redirects`.
-2. Upload **only the `frontend/dist/` folder** to Netlify's manual deploy.
+1. Confirm `Final-Evaluation/dist/` contains `index.html` and `_redirects`.
+2. Upload **only the `Final-Evaluation/dist/` folder** to Netlify's manual deploy.
 3. Wait for the Netlify deploy status to show `Published`.
 4. Open the live site, hard-refresh, and test login, food browsing, and meal persistence.
 
@@ -627,7 +627,7 @@ If the Netlify site is connected to GitHub instead, use these build settings:
 |---|---|
 | Base directory | `frontend` |
 | Build command | `npm run build` |
-| Publish directory | `frontend/dist` |
+| Publish directory | `Final-Evaluation/dist` |
 
 ### Deploying backend changes
 
@@ -647,20 +647,20 @@ Set production secrets in Render's environment settings. Do not store production
 |---|---|
 | White screen at `localhost:5055` in development | In development, open `http://localhost:5173`. Port 5055 only serves the built app after `npm run build`. |
 | `401 Unauthorized` | Log in first; confirm Postman retained the session cookie; make sure the request uses the same host as the login request. (A `401` on `/auth/me` when logged out is normal.) |
-| Requests go to the wrong URL or return 404 | Check `VITE_API_URL` in `frontend/.env` (it must end in `/api`). Restart `npm run dev` after changing a `.env` file. |
-| Browser request shows a CORS or network error | Confirm `frontend/public/_redirects` is deployed and the frontend is calling `/api/...`. |
+| Requests go to the wrong URL or return 404 | Check `VITE_API_URL` in `Final-Evaluation/.env` (it must end in `/api`). Restart `npm run dev` after changing a `.env` file. |
+| Browser request shows a CORS or network error | Confirm `Final-Evaluation/public/_redirects` is deployed and the frontend is calling `/api/...`. |
 | Refreshing a page such as `/dashboard` gives a 404 on Netlify | Make sure `_redirects` contains the `/* /index.html 200` line. |
 | `404 Not Found` | Check spelling, HTTP method, and endpoint path. Compare the URL with the API reference above. |
 | `500 Internal Server Error` | Review the local terminal or Render logs; check environment variables, model names, and database connectivity. |
 | MongoDB connection fails | Verify `MONGO_URI`, the database user/password, and the Atlas network-access configuration. Never expose the connection string in public logs or screenshots. |
-| Frontend still shows an older version | Check the latest Netlify deploy status, rebuild and re-upload `frontend/dist` if using manual deploys, and hard-refresh the browser. |
+| Frontend still shows an older version | Check the latest Netlify deploy status, rebuild and re-upload `Final-Evaluation/dist` if using manual deploys, and hard-refresh the browser. |
 | Local port is already in use | Change the local `PORT` value or stop the process occupying the port. The project defaults to `5055` to avoid common macOS port conflicts. |
 
 ---
 
 ## 🔒 Security and data notes
 
-- Keep `backend/.env` and `frontend/.env` out of Git. Use environment settings on the hosting provider for production secrets.
+- Keep `CE-2/.env` and `Final-Evaluation/.env` out of Git. Use environment settings on the hosting provider for production secrets.
 - Never put secrets in `VITE_` variables; Vite embeds them in the public build.
 - Never store plain-text passwords; use the existing password-hashing flow.
 - Do not share passwords, session cookies, `SESSION_SECRET`, or `MONGO_URI` in screenshots, public issues, or README content.

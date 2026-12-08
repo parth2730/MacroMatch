@@ -73,7 +73,7 @@ async function start() {
     });
 
     // Serve the built React app (frontend/dist) in production
-    const distDir = path.join(__dirname, "..", "frontend", "dist");
+   const distDir = path.join(__dirname, "..", "Final-Evaluation", "dist");
     app.use(express.static(distDir));
 
     // Fallback: any non-API GET request returns index.html,
